@@ -1,5 +1,5 @@
 import {
-  CATEGORIES, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
+  CATEGORIES, FOOD, INSTAGRAM, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
   haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, targa, toast,
 } from './shared.js';
 import { announceAt, createTracker, stepText, turnAngle } from './guide.js';
@@ -141,16 +141,53 @@ function render(html) {
 const distanceLabel = (p) => (state.me && nearRome(state.me) ? `a ${formatDistance(haversine(state.me, p))}` : p.zone);
 const backLink = (href = '#/', label = 'Indietro') => `<a class="back" href="${href}">${icon('back')}${label}</a>`;
 
+const instagramLink = (className, body) => `<a class="${className}" href="${INSTAGRAM.url}" target="_blank" rel="noopener">${body}</a>`;
+const followBanner = () => instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`);
+
 function tabs(current) {
-  return `<nav class="tabs"><a href="#/" ${current === 'places' ? 'aria-current="page"' : ''}>Luoghi</a><a href="#/percorsi" ${current === 'routes' ? 'aria-current="page"' : ''}>Percorsi</a></nav>`;
+  const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare']];
+  return `<nav class="tabs">${items.map(([key, href, label]) => `<a href="${href}" ${current === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+}
+
+/* places to eat: sponsored ones come first and always say so */
+
+const byDistanceFrom = (point) => (a, b) => haversine(point, a) - haversine(point, b);
+const foodPlaces = () => state.places.filter((p) => p.category === FOOD);
+const sponsoredFirst = (a, b) => b.sponsored - a.sponsored;
+const sponsorTag = (p) => (p.sponsored ? '<span class="sponsor">Sponsorizzato</span>' : '');
+
+const foodRows = (list, note = distanceLabel) => `<ul class="food">${list.map((p) => `<li><a href="#/luogo/${p.id}">
+  <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span>
+  <span>${sponsorTag(p)}<strong>${esc(p.name)}</strong><span class="small">${esc(note(p))}</span></span></a></li>`).join('')}</ul>`;
+
+/** Up to three places to eat within reach of the given points. */
+function foodNearby(points, radius, exclude) {
+  const distance = (p) => Math.min(...points.map((x) => haversine(x, p)));
+  const list = foodPlaces().filter((p) => p.id !== exclude && distance(p) <= radius)
+    .sort((a, b) => sponsoredFirst(a, b) || distance(a) - distance(b)).slice(0, 3);
+  return list.length ? `<h3 class="section">Dove mangiare qui vicino</h3>${foodRows(list, (p) => `a ${formatDistance(distance(p))}`)}` : '';
+}
+
+function foodView() {
+  let list = foodPlaces();
+  if (state.me && nearRome(state.me)) list = list.sort(byDistanceFrom(state.me));
+  list = list.toSorted(sponsoredFirst);
+  render(`${tabs('food')}
+    ${list.length ? foodRows(list) : '<p class="empty">I posti consigliati da Marco arrivano presto.</p>'}
+    <p class="pitch">Hai un locale a Roma? ${instagramLink('', 'Scrivimi su Instagram')} per comparire qui.</p>
+    ${followBanner()}`);
+  drawLine(map, null);
+  showPins(list.map((p) => p.id));
+  if (list.length) fit(list.map((p) => [p.lng, p.lat]));
 }
 
 function homeView() {
   const placeHasReel = (p) => reelsOf(p.id).length > 0;
-  const inCategory = state.places.filter((p) => !state.category || p.category === state.category);
+  const sights = state.places.filter((p) => p.category !== FOOD);
+  const inCategory = sights.filter((p) => !state.category || p.category === state.category);
   let list = inCategory.filter((p) => matchesReel(state.hasReel, placeHasReel(p)));
   if (state.me && nearRome(state.me)) list = list.toSorted((a, b) => haversine(state.me, a) - haversine(state.me, b));
-  const used = Object.entries(CATEGORIES).filter(([key]) => state.places.some((p) => p.category === key));
+  const used = Object.entries(CATEGORIES).filter(([key]) => sights.some((p) => p.category === key));
   render(`${tabs('places')}
     <div class="chips" role="group" aria-label="Filtra per reel">${reelChips(inCategory, placeHasReel, state.hasReel)}</div>
     <div class="chips" role="group" aria-label="Filtra per categoria">
@@ -159,7 +196,8 @@ function homeView() {
     </div>
     ${list.length ? `<ul class="grid">${list.map((p) => `<li><a class="card" href="#/luogo/${p.id}">
         <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>${esc(distanceLabel(p))}</small></a></li>`).join('')}</ul>`
-    : `<p class="empty">${state.places.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}`);
+    : `<p class="empty">${sights.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}
+    ${followBanner()}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
 }
@@ -175,7 +213,8 @@ function routesView() {
     ${list.length ? `<ul class="routes">${list.map((r) => `<li><a href="#/percorso/${r.id}">
       <span class="arcade">${r.stops.slice(0, 3).map((id, i) => arch(place(id).category, (i === 0 && reelsOfRoute(r.id)[0]) || reelsOf(id)[0], { badge: false })).join('')}</span>
       <span><h3>${esc(r.name)}</h3><span class="small">${routeFacts(r).join(', ')}${reelsOfRoute(r.id).length ? ', con reel' : ''}</span></span></a></li>`).join('')}</ul>`
-    : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}`);
+    : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}
+    ${followBanner()}`);
   drawLine(map, null);
   const ids = [...new Set(list.flatMap((r) => r.stops))];
   showPins(ids.length ? ids : null);
@@ -189,16 +228,21 @@ const reelButton = (reel, category) => `<button class="reel-btn" data-reel="${re
 
 function placeView(p) {
   const reels = reelsOf(p.id);
-  render(`${backLink()}
+  const isFood = p.category === FOOD;
+  render(`${isFood ? backLink('#/mangiare', 'Dove mangiare') : backLink()}
     ${targa(p.name, p.zone)}
+    ${sponsorTag(p)}
     <div class="actions">
       <button class="btn primary" data-go>${icon(state.mode)}Portami qui</button>
       <button class="btn" data-share aria-label="Condividi">${icon('share')}</button>
     </div>
     ${reels.length ? `<div class="reels">${reels.map((r) => reelButton(r, p.category)).join('')}</div>` : ''}
     <p class="body">${esc(p.description)}</p>
-    ${reels.length ? '' : '<p class="empty">Il reel di questo posto non c’è ancora.</p>'}
-    <a class="link" href="${googleMaps(p)}" target="_blank" rel="noopener">Apri in Google Maps</a>`);
+    ${reels.length || isFood ? '' : '<p class="empty">Il reel di questo posto non c’è ancora.</p>'}
+    ${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener${p.sponsored ? ' sponsored' : ''}">${isFood ? 'Sito e prenotazioni' : 'Sito ufficiale'}</a>` : ''}
+    <a class="link" href="${googleMaps(p)}" target="_blank" rel="noopener">Apri in Google Maps</a>
+    ${isFood ? '' : foodNearby([p], 1000, p.id)}
+    ${followBanner()}`);
   drawLine(map, null);
   showPins(null, p.id);
   flyTo(p);
@@ -206,12 +250,13 @@ function placeView(p) {
 }
 
 function dropView(point) {
-  const near = state.places.map((p) => ({ p, d: haversine(point, p) })).sort((a, b) => a.d - b.d).slice(0, 3);
+  const near = state.places.filter((p) => p.category !== FOOD).map((p) => ({ p, d: haversine(point, p) })).sort((a, b) => a.d - b.d).slice(0, 3);
   render(`${backLink()}
     ${targa('Il tuo punto', `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`)}
     <div class="actions"><button class="btn primary" data-go>${icon(state.mode)}Portami qui</button></div>
     <p class="small" style="margin:18px 0 10px">Nei dintorni</p>
-    <ul class="grid">${near.map(({ p, d }) => `<li><a class="card" href="#/luogo/${p.id}"><span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>a ${formatDistance(d)}</small></a></li>`).join('')}</ul>`);
+    <ul class="grid">${near.map(({ p, d }) => `<li><a class="card" href="#/luogo/${p.id}"><span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>a ${formatDistance(d)}</small></a></li>`).join('')}</ul>
+    ${foodNearby([point], 1000)}`);
   drawLine(map, null);
   showPins();
   showDrop(point);
@@ -230,7 +275,9 @@ function routeView(r) {
     <div class="actions"><button class="btn primary" data-go>${icon(r.mode)}Inizia il percorso</button><button class="btn" data-share aria-label="Condividi">${icon('share')}</button></div>
     <p class="body">${esc(r.description)}</p>
     ${reelsOfRoute(r.id).length ? `<div class="reels">${reelsOfRoute(r.id).map((x) => reelButton(x, stops[0].category)).join('')}</div>` : ''}
-    <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${arch(p.category, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>`);
+    <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${arch(p.category, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>
+    ${foodNearby(stops, 600)}
+    ${followBanner()}`);
   const line = r.geometry ?? stops.map((p) => [p.lng, p.lat]);
   drawLine(map, line, COLORS[r.mode]);
   showPins(r.stops, null, true);
@@ -423,7 +470,7 @@ function arrive(target) {
   navBar(`<div class="arrival">
       ${reel ? `<button class="reel-btn" data-reel="${reel.id}" aria-label="Guarda il reel: ${esc(reel.title)}">${teaser}</button>` : `<div>${target.id ? teaser : icon('pin')}</div>`}
       <div>
-        <p class="small">${reel ? esc(reel.title) : target.id ? 'Il reel di questo posto non c’è ancora.' : 'Hai raggiunto il punto che hai scelto.'}</p>
+        <p class="small">${reel ? esc(reel.title) : target.id ? (target.category === FOOD ? 'Buon appetito!' : 'Il reel di questo posto non c’è ancora.') : 'Hai raggiunto il punto che hai scelto.'}</p>
         ${reel ? `<button class="btn gold" data-reel="${reel.id}">${icon('play')}Guarda il reel</button>` : ''}
         ${next ? `<button class="btn primary" data-next>Prossima: ${esc(next.name)}</button>` : ''}
         <button class="btn" data-end>${next ? 'Termina' : 'Fine'}</button>
@@ -489,7 +536,7 @@ function openReel(id) {
   const trip = p ? null : state.routes.find((r) => playing.route_ids.includes(r.id));
   const action = p ? `${icon(state.mode)}Portami qui` : `${icon(trip.mode)}Vedi il percorso`;
   $('stage').innerHTML = playerHtml(playing);
-  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
+  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}<br>${instagramLink('', 'Seguimi su Instagram')}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
   $('viewer-bar').querySelector('[data-take]')?.addEventListener('click', () => {
     viewer.close();
     if (trip) {
@@ -520,6 +567,7 @@ function route() {
   if (name === 'luogo' && found) placeView(found);
   else if (name === 'percorso' && found) routeView(found);
   else if (name === 'percorsi') routesView();
+  else if (name === 'mangiare') foodView();
   else if (name === 'punto' && state.drop) dropView(state.drop);
   else homeView();
 }
@@ -580,7 +628,7 @@ function bindEvents() {
     try {
       const me = await startWatching();
       flyTo(me);
-      if (!location.hash || location.hash === '#/') homeView();
+      if (['', '#/', '#/mangiare'].includes(location.hash)) route();
     } catch (err) {
       toast(err.message);
     }
@@ -681,7 +729,7 @@ async function init() {
   // Only when already allowed: never prompt on page load.
   const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => null);
   if (permission?.state === 'granted') {
-    startWatching().then(() => { if (!location.hash || location.hash === '#/') homeView(); }, () => {});
+    startWatching().then(() => { if (['', '#/', '#/mangiare'].includes(location.hash)) route(); }, () => {});
   }
 }
 init();

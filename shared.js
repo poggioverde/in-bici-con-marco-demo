@@ -6,8 +6,10 @@ export const ROME = [12.4835, 41.8955];
 export const MODES = { bike: 'In bici', foot: 'A piedi' };
 export const CATEGORIES = {
   monumento: 'Monumenti', piazza: 'Piazze', fontana: 'Fontane',
-  panorama: 'Panorami', natura: 'Natura', segreto: 'Segreti',
+  panorama: 'Panorami', natura: 'Natura', segreto: 'Segreti', mangiare: 'Dove mangiare',
 };
+export const FOOD = 'mangiare';
+export const INSTAGRAM = { handle: 'in_bici_con_marco', url: 'https://www.instagram.com/in_bici_con_marco/' };
 
 /* ---------- html helpers ---------- */
 
@@ -30,6 +32,7 @@ const ICONS = {
   share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v7h14v-7"/>',
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   pin: '<path d="M6 21V10a6 6 0 0 1 12 0v11z"/><circle cx="12" cy="11" r="2"/>',
+  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.7" cy="7.3" r=".6" fill="currentColor"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
 };
 export const icon = (name, style = '') =>
@@ -50,6 +53,7 @@ const SCENES = {
   fontana: `<rect width="90" height="140" fill="#14606e"/><path d="M45 48c-18-14-26 8-25 48M45 48c18-14 26 8 25 48M45 48V96" fill="none" stroke="#c8eef0" stroke-width="3.5" stroke-linecap="round"/><path d="M45 48c-9-8-13 8-13 46M45 48c9-8 13 8 13 46" fill="none" stroke="#7fc9cf" stroke-width="2.5"/><path d="M8 96h74c-2 14-14 20-26 20v24H34v-24C22 116 10 110 8 96z" fill="#f3eee4"/><path d="M8 96h74" stroke="#cfc6b4" stroke-width="4"/>`,
   panorama: `<rect width="90" height="140" fill="#e8633f"/><circle cx="45" cy="70" r="25" fill="#f9c54e"/>${dome(58, 92, .95, '#6b1830')}${dome(20, 108, .55, '#8c1d34')}<path d="M0 124h90v16H0z" fill="#3f0f20"/>`,
   natura: `<rect width="90" height="140" fill="#cfe6c4"/><path d="M0 108q30-16 90-4v36H0z" fill="#6da35d"/><g fill="#c97f55"><path d="M0 92h90v6H0z"/><path d="M4 98h8v20H4zM30 98h8v18h-8zM56 98h8v16h-8zM82 98h8v16h-8z"/></g>${pine(24, 62, 1.1, '#1d6b4f')}${pine(66, 46, 1.35, '#14523c')}`,
+  mangiare: `<rect width="90" height="140" fill="#f3a48b"/><path d="M0 92h90v48H0z" fill="#fff"/><path d="M0 92h15v16H0zM30 92h15v16H30zM60 92h15v16H60zM15 108h15v16H15zM45 108h15v16H45zM75 108h15v16H75zM0 124h15v16H0zM30 124h15v16H30zM60 124h15v16H60z" fill="#b3263c"/><ellipse cx="45" cy="98" rx="37" ry="11" fill="#d9dede"/><ellipse cx="45" cy="95" rx="37" ry="11" fill="#fbfcfb"/><path d="M20 93c0-20 12-28 25-28s25 8 25 28c-8 6-42 6-50 0z" fill="#f5bd3d"/><path d="M24 90c8-16 30-18 40-4M28 80c10-10 26-8 36 6M24 92c12-8 30-8 42 0M36 70c12 0 22 8 24 20" fill="none" stroke="#c98a1c" stroke-width="2"/><circle cx="38" cy="70" r="5" fill="#b3263c"/><circle cx="52" cy="72" r="4" fill="#b3263c"/><path d="M45 66c-2-8 4-13 11-13 0 8-4 12-11 13z" fill="#17603f"/><path d="M72 60V22M66 22v12q0 6 6 6t6-6V22" fill="none" stroke="#1c202b" stroke-width="3" stroke-linecap="round"/>`,
   segreto: `<rect width="90" height="140" fill="#1b3a34"/><path d="M14 140V60M76 140V60M45 0v30" stroke="#2c564d" stroke-width="3"/><clipPath id="k"><path d="M45 48a17 17 0 0 1 9 31l6 39H30l6-39a17 17 0 0 1 9-31z"/></clipPath><g clip-path="url(#k)"><rect width="90" height="140" fill="#f7d98a"/>${dome(45, 92, .42, '#8c1d34')}<path d="M28 108q17-10 34 0v12H28z" fill="#4d8a53"/></g>`,
 };
 

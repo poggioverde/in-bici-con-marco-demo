@@ -202,3 +202,22 @@ dialog { border: 0; padding: 0; }
   .viewer-bar { width: calc(94dvh * 9 / 16); left: 50%; transform: translateX(-50%); bottom: 3dvh; border-radius: 0 0 14px 14px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- places to eat, Instagram ---------- */
+.food { list-style: none; padding: 0; }
+.food a { display: grid; grid-template-columns: 58px 1fr; gap: 14px; align-items: center; padding: 11px 0; text-decoration: none; border-bottom: 1px solid var(--line); }
+.food .frame { position: relative; }
+.food .badge { width: 22px; height: 22px; right: -4px; bottom: -3px; }
+.food .badge .icon { width: 13px; height: 13px; }
+.food strong { display: block; font-size: 17px; line-height: 1.2; }
+.food a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.sponsor { display: inline-block; background: var(--oro); color: var(--ink); font-size: 12px; font-weight: 650; padding: 2px 8px; border-radius: 4px; margin-bottom: 4px; }
+.targa + .sponsor { margin: 12px 0 0; }
+.section { font-size: 17px; margin: 22px 0 2px; }
+.pitch { color: var(--muted); font-size: 14px; margin: 16px 0; }
+.follow { display: flex; align-items: center; gap: 13px; margin-top: 22px; padding: 13px 16px; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; }
+.follow .icon { width: 30px; height: 30px; color: var(--oro); }
+.follow strong { display: block; font-size: 16px; line-height: 1.25; }
+.follow:hover { filter: brightness(1.1); }
+.viewer-bar a { color: var(--oro); font-size: 14px; text-underline-offset: 3px; }
+@media (max-width: 399px) { .tabs { gap: 18px; } .tabs a { font-size: 16px; white-space: nowrap; } }
