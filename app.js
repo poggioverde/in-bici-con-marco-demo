@@ -143,10 +143,10 @@ const backLink = (href = '#/', label = 'Indietro') => `<a class="back" href="${h
 
 const socialIcons = () => `<span class="socials">${SOCIALS.map((s) => `<a class="${s.key}" href="${s.url}" target="_blank" rel="noopener" aria-label="Seguimi su ${s.name}" title="${s.name}">${icon(s.key)}</a>`).join('')}</span>`;
 const followRow = () => `<div class="follow-row"><strong>Seguimi</strong>${socialIcons()}</div>`;
-const followBanner = () => `${followRow()}<a class="follow support" href="#/spinta">${icon('push')}<span><strong>Dammi una spinta</strong>Aiutami a girare il prossimo reel</span></a>`;
 
 function tabs(current) {
-  const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare']];
+  const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare'],
+    ['support', '#/spinta', '<span class="wide">Dammi una </span>spinta']];
   return `<nav class="tabs">${items.map(([key, href, label]) => `<a href="${href}" ${current === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
 }
 
@@ -173,7 +173,7 @@ function foodNearby(points, radius, exclude) {
 
 function supportView() {
   const options = state.supportLink ? supportOptions(state.supportLink) : [];
-  render(`${backLink()}
+  render(`${tabs('support')}
     <div class="climb" aria-hidden="true"><svg viewBox="0 0 360 170">
       <circle cx="300" cy="46" r="26" fill="#f5bd3d"/>
       <path d="M0 150 360 62V170H0z" fill="#17603f"/><path d="M0 150 360 62" stroke="#f5bd3d" stroke-width="5"/>
@@ -203,7 +203,7 @@ function foodView() {
   render(`${tabs('food')}
     ${list.length ? foodRows(list) : '<p class="empty">I posti consigliati da Marco arrivano presto.</p>'}
     <p class="pitch">Hai un locale a Roma? <a href="${SOCIALS[0].url}" target="_blank" rel="noopener">Scrivimi su Instagram</a> per comparire qui.</p>
-    ${followBanner()}`);
+    ${followRow()}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
   if (list.length) fit(list.map((p) => [p.lng, p.lat]));
@@ -225,7 +225,7 @@ function homeView() {
     ${list.length ? `<ul class="grid">${list.map((p) => `<li><a class="card" href="#/luogo/${p.id}">
         <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>${esc(distanceLabel(p))}</small></a></li>`).join('')}</ul>`
     : `<p class="empty">${sights.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}
-    ${followBanner()}`);
+    ${followRow()}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
 }
@@ -242,7 +242,7 @@ function routesView() {
       <span class="arcade">${r.stops.slice(0, 3).map((id, i) => arch(place(id).category, (i === 0 && reelsOfRoute(r.id)[0]) || reelsOf(id)[0], { badge: false })).join('')}</span>
       <span><h3>${esc(r.name)}</h3><span class="small">${routeFacts(r).join(', ')}${reelsOfRoute(r.id).length ? ', con reel' : ''}</span></span></a></li>`).join('')}</ul>`
     : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}
-    ${followBanner()}`);
+    ${followRow()}`);
   drawLine(map, null);
   const ids = [...new Set(list.flatMap((r) => r.stops))];
   showPins(ids.length ? ids : null);
@@ -270,7 +270,7 @@ function placeView(p) {
     ${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener${p.sponsored ? ' sponsored' : ''}">${isFood ? 'Sito e prenotazioni' : 'Sito ufficiale'}</a>` : ''}
     <a class="link" href="${googleMaps(p)}" target="_blank" rel="noopener">Apri in Google Maps</a>
     ${isFood ? '' : foodNearby([p], 1000, p.id)}
-    ${followBanner()}`);
+    ${followRow()}`);
   drawLine(map, null);
   showPins(null, p.id);
   flyTo(p);
@@ -305,7 +305,7 @@ function routeView(r) {
     ${reelsOfRoute(r.id).length ? `<div class="reels">${reelsOfRoute(r.id).map((x) => reelButton(x, stops[0].category)).join('')}</div>` : ''}
     <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${arch(p.category, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>
     ${foodNearby(stops, 600)}
-    ${followBanner()}`);
+    ${followRow()}`);
   const line = r.geometry ?? stops.map((p) => [p.lng, p.lat]);
   drawLine(map, line, COLORS[r.mode]);
   showPins(r.stops, null, true);

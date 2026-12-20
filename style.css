@@ -215,10 +215,6 @@ dialog { border: 0; padding: 0; }
 .targa + .sponsor { margin: 12px 0 0; }
 .section { font-size: 17px; margin: 22px 0 2px; }
 .pitch { color: var(--muted); font-size: 14px; margin: 16px 0; }
-.follow { display: flex; align-items: center; gap: 13px; margin-top: 22px; padding: 13px 16px; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; }
-.follow .icon { width: 30px; height: 30px; color: var(--oro); }
-.follow strong { display: block; font-size: 16px; line-height: 1.25; }
-.follow:hover { filter: brightness(1.1); }
 .follow-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 24px; }
 .follow-row > strong { font-size: 17px; }
 .socials { display: flex; gap: 10px; }
@@ -232,11 +228,16 @@ dialog { border: 0; padding: 0; }
 .viewer-bar .socials { gap: 4px; margin-top: 6px; }
 .viewer-bar .socials a { width: 32px; height: 32px; border-radius: 8px; }
 .viewer-bar .socials .icon { width: 18px; height: 18px; }
-@media (max-width: 399px) { .tabs { gap: 18px; } .tabs a { font-size: 16px; white-space: nowrap; } }
+#view { container-type: inline-size; }
+#view .tabs { gap: 12px; justify-content: space-between; }
+#view .tabs a { font-size: 14px; white-space: nowrap; }
+#view .tabs a:last-child::first-letter { text-transform: uppercase; }
+/* Not enough room for the whole name: the tab just says "Spinta". */
+@container (max-width: 356px) {
+  .tabs .wide { display: none; }
+}
 
 /* ---------- "Dammi una spinta" ---------- */
-.follow.support { background: var(--oro); color: var(--ink); margin-top: 16px; }
-.follow.support .icon { color: var(--accent); stroke-width: 2.4; }
 .climb { background: #a9d3de; border-radius: 10px; overflow: hidden; }
 .climb svg { display: block; width: 100%; }
 .climb .bike { transition: transform .9s var(--ease); }
