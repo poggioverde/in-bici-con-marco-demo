@@ -29,7 +29,7 @@ const reelsOfRoute = (id) => state.reels.filter((r) => r.route_ids.includes(id))
 
 function padding() {
   return isPhone()
-    ? { top: 70, left: 45, right: 45, bottom: innerHeight * 0.46 + 25 }
+    ? { top: 70, left: 45, right: 45, bottom: innerHeight * 0.54 + 25 }
     : { top: 80, left: 400 + 70, right: 70, bottom: 60 };
 }
 function flyTo(point, zoom = 15.5) {
@@ -144,11 +144,55 @@ const backLink = (href = '#/', label = 'Indietro') => `<a class="back" href="${h
 const socialIcons = () => `<span class="socials">${SOCIALS.map((s) => `<a class="${s.key}" href="${s.url}" target="_blank" rel="noopener" aria-label="Seguimi su ${s.name}" title="${s.name}">${icon(s.key)}</a>`).join('')}</span>`;
 const followRow = () => `<div class="follow-row"><strong>Seguimi</strong>${socialIcons()}</div>`;
 
-function tabs(current) {
-  const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare'],
-    ['support', '#/spinta', '<span class="wide">Dammi una </span>spinta']];
-  return `<nav class="tabs">${items.map(([key, href, label]) => `<a href="${href}" ${current === key ? 'aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`;
+/* the dock: main sections, always within thumb reach */
+
+const SECTIONS = [
+  { key: 'places', href: '#/', icon: 'map', label: 'Luoghi' },
+  { key: 'routes', href: '#/percorsi', icon: 'route', label: 'Percorsi' },
+  { key: 'food', href: '#/mangiare', icon: 'food', label: 'Dove mangiare' },
+  { key: 'support', href: '#/spinta', icon: 'heart', label: 'Dammi una spinta' },
+];
+let section = null;
+
+function bindDock() {
+  const dock = $('dock');
+  dock.innerHTML = `<span class="glider" aria-hidden="true"></span>${SECTIONS.map((s) => `<a href="${s.href}" data-section="${s.key}">${icon(s.icon)}<span>${s.label}</span></a>`).join('')}`;
+  // Tapping the current section again goes back to the top, or opens the sheet.
+  dock.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a || a.getAttribute('href') !== (location.hash || '#/')) return;
+    e.preventDefault();
+    if (view.scrollTop > 0) view.scrollTo({ top: 0, behavior: 'smooth' });
+    else setTall(!panel.classList.contains('tall'));
+  });
+  new ResizeObserver(moveGlider).observe(dock);
+  document.fonts.ready.then(moveGlider);
 }
+
+function moveGlider() {
+  const a = $('dock').querySelector('[aria-current]');
+  if (!a) return;
+  $('dock').style.setProperty('--x', `${a.offsetLeft}px`);
+  $('dock').style.setProperty('--w', `${a.offsetWidth}px`);
+}
+
+/** Marks the current section; its content slides in from the side you are moving towards. */
+function setSection(key) {
+  const index = (k) => SECTIONS.findIndex((s) => s.key === k);
+  const direction = section && Math.sign(index(key) - index(section));
+  section = key;
+  for (const a of $('dock').querySelectorAll('a')) {
+    if (a.dataset.section === key) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  moveGlider();
+  if (!direction || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of view.children) {
+    el.animate([{ transform: `translateX(${direction * 36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
+}
+
+const heading = (title, note = '') => `<header class="heading"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</header>`;
 
 /* places to eat: sponsored ones come first and always say so */
 
@@ -173,8 +217,7 @@ function foodNearby(points, radius, exclude) {
 
 function supportView() {
   const options = state.supportLink ? supportOptions(state.supportLink) : [];
-  render(`${tabs('support')}
-    <div class="climb" aria-hidden="true"><svg viewBox="0 0 360 170">
+  render(`<div class="climb" aria-hidden="true"><svg viewBox="0 0 360 170">
       <circle cx="300" cy="46" r="26" fill="#f5bd3d"/>
       <path d="M0 150 360 62V170H0z" fill="#17603f"/><path d="M0 150 360 62" stroke="#f5bd3d" stroke-width="5"/>
       <g class="bike"><g transform="translate(34 119) rotate(-13.7)" fill="none" stroke="#1c202b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
@@ -182,7 +225,7 @@ function supportView() {
     </svg></div>
     <h2 class="support-title">Dammi una spinta</h2>
     <p class="body">Pedalo, filmo e monto tutto da solo. Se un reel o un percorso ti è piaciuto, una spinta mi aiuta a fare il prossimo.</p>
-    ${options.length ? `<div class="pushes">${options.map((o, i) => `<a href="${esc(o.url)}" target="_blank" rel="noopener" data-push="${options.length > 1 ? i + 1 : 4}"><strong>${o.label}</strong><span>${esc(o.note)}</span></a>`).join('')}</div>
+    ${options.length ? `<div class="pushes">${options.map((o, i) => `<a href="${esc(o.url)}" target="_blank" rel="noopener" ${o.paypal ? 'class="paypal"' : ''} data-push="${options.length > 1 ? i + 1 : 4}">${o.paypal ? icon('paypal') : ''}<span><strong>${o.label}</strong>${esc(o.note)}</span></a>`).join('')}</div>
       <p class="small">Contributo libero: l’app resta gratuita per tutti. Il pagamento avviene sul sito del servizio, qui non passa nessun dato.</p>`
     : '<p class="empty">I contributi aprono presto. Intanto la spinta migliore è seguirmi e mandare un reel a un amico.</p>'}
     ${followRow()}`);
@@ -200,7 +243,7 @@ function foodView() {
   let list = foodPlaces();
   if (state.me && nearRome(state.me)) list = list.sort(byDistanceFrom(state.me));
   list = list.toSorted(sponsoredFirst);
-  render(`${tabs('food')}
+  render(`${heading('Dove mangiare', list.length ? `${list.length} locali` : '')}
     ${list.length ? foodRows(list) : '<p class="empty">I posti consigliati da Marco arrivano presto.</p>'}
     <p class="pitch">Hai un locale a Roma? <a href="${SOCIALS[0].url}" target="_blank" rel="noopener">Scrivimi su Instagram</a> per comparire qui.</p>
     ${followRow()}`);
@@ -216,7 +259,7 @@ function homeView() {
   let list = inCategory.filter((p) => matchesReel(state.hasReel, placeHasReel(p)));
   if (state.me && nearRome(state.me)) list = list.toSorted((a, b) => haversine(state.me, a) - haversine(state.me, b));
   const used = Object.entries(CATEGORIES).filter(([key]) => sights.some((p) => p.category === key));
-  render(`${tabs('places')}
+  render(`${heading('Luoghi', `${list.length} da scoprire`)}
     <div class="chips" role="group" aria-label="Filtra per reel">${reelChips(inCategory, placeHasReel, state.hasReel)}</div>
     <div class="chips" role="group" aria-label="Filtra per categoria">
       <button data-category="" aria-pressed="${!state.category}">Tutti</button>
@@ -236,7 +279,7 @@ function routesView() {
   const routeHasReel = (r) => reelsOfRoute(r.id).length > 0;
   const inMode = state.routes.filter((r) => r.mode === state.mode);
   const list = inMode.filter((r) => matchesReel(state.hasReel, routeHasReel(r)));
-  render(`${tabs('routes')}
+  render(`${heading('Percorsi', MODES[state.mode].toLowerCase())}
     ${inMode.length ? `<div class="chips" role="group" aria-label="Filtra per reel">${reelChips(inMode, routeHasReel, state.hasReel)}</div>` : ''}
     ${list.length ? `<ul class="routes">${list.map((r) => `<li><a href="#/percorso/${r.id}">
       <span class="arcade">${r.stops.slice(0, 3).map((id, i) => arch(place(id).category, (i === 0 && reelsOfRoute(r.id)[0]) || reelsOf(id)[0], { badge: false })).join('')}</span>
@@ -600,6 +643,8 @@ function route() {
   else if (name === 'spinta') supportView();
   else if (name === 'punto' && state.drop) dropView(state.drop);
   else homeView();
+  const food = name === 'mangiare' || found?.category === FOOD;
+  setSection(name === 'spinta' ? 'support' : food ? 'food' : name === 'percorsi' || name === 'percorso' ? 'routes' : 'places');
 }
 
 function setMode(mode, refresh = true) {
@@ -620,6 +665,7 @@ function setTall(tall) {
 }
 
 function bindEvents() {
+  bindDock();
   $('modes').innerHTML = Object.entries(MODES).map(([key, label]) => `<button data-mode="${key}">${icon(key)}${label}</button>`).join('');
   $('modes').addEventListener('click', (e) => {
     const b = e.target.closest('button');
