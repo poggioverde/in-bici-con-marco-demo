@@ -219,11 +219,23 @@ dialog { border: 0; padding: 0; }
 .follow .icon { width: 30px; height: 30px; color: var(--oro); }
 .follow strong { display: block; font-size: 16px; line-height: 1.25; }
 .follow:hover { filter: brightness(1.1); }
-.viewer-bar a { color: var(--oro); font-size: 14px; text-underline-offset: 3px; }
+.follow-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 24px; }
+.follow-row > strong { font-size: 17px; }
+.socials { display: flex; gap: 10px; }
+.socials a { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; color: #fff; }
+.socials a:hover { filter: brightness(1.12); }
+.socials .icon { width: 25px; height: 25px; }
+.socials .instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+.socials .facebook { background: #1877f2; }
+.socials .tiktok { background: #000; }
+.socials .youtube { background: #f00; }
+.viewer-bar .socials { gap: 4px; margin-top: 6px; }
+.viewer-bar .socials a { width: 32px; height: 32px; border-radius: 8px; }
+.viewer-bar .socials .icon { width: 18px; height: 18px; }
 @media (max-width: 399px) { .tabs { gap: 18px; } .tabs a { font-size: 16px; white-space: nowrap; } }
 
 /* ---------- "Dammi una spinta" ---------- */
-.follow.support { background: var(--oro); color: var(--ink); margin-top: 10px; }
+.follow.support { background: var(--oro); color: var(--ink); margin-top: 16px; }
 .follow.support .icon { color: var(--accent); stroke-width: 2.4; }
 .climb { background: #a9d3de; border-radius: 10px; overflow: hidden; }
 .climb svg { display: block; width: 100%; }

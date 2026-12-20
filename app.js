@@ -1,6 +1,6 @@
 import {
-  CATEGORIES, FOOD, INSTAGRAM, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
-  haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, supportOptions, targa, toast,
+  CATEGORIES, FOOD, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
+  haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, SOCIALS, supportOptions, targa, toast,
 } from './shared.js';
 import { announceAt, createTracker, stepText, turnAngle } from './guide.js';
 
@@ -141,9 +141,9 @@ function render(html) {
 const distanceLabel = (p) => (state.me && nearRome(state.me) ? `a ${formatDistance(haversine(state.me, p))}` : p.zone);
 const backLink = (href = '#/', label = 'Indietro') => `<a class="back" href="${href}">${icon('back')}${label}</a>`;
 
-const instagramLink = (className, body) => `<a class="${className}" href="${INSTAGRAM.url}" target="_blank" rel="noopener">${body}</a>`;
-const followBanner = () => instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`)
-  + `<a class="follow support" href="#/spinta">${icon('push')}<span><strong>Dammi una spinta</strong>Aiutami a girare il prossimo reel</span></a>`;
+const socialIcons = () => `<span class="socials">${SOCIALS.map((s) => `<a class="${s.key}" href="${s.url}" target="_blank" rel="noopener" aria-label="Seguimi su ${s.name}" title="${s.name}">${icon(s.key)}</a>`).join('')}</span>`;
+const followRow = () => `<div class="follow-row"><strong>Seguimi</strong>${socialIcons()}</div>`;
+const followBanner = () => `${followRow()}<a class="follow support" href="#/spinta">${icon('push')}<span><strong>Dammi una spinta</strong>Aiutami a girare il prossimo reel</span></a>`;
 
 function tabs(current) {
   const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare']];
@@ -185,7 +185,7 @@ function supportView() {
     ${options.length ? `<div class="pushes">${options.map((o, i) => `<a href="${esc(o.url)}" target="_blank" rel="noopener" data-push="${options.length > 1 ? i + 1 : 4}"><strong>${o.label}</strong><span>${esc(o.note)}</span></a>`).join('')}</div>
       <p class="small">Contributo libero: l’app resta gratuita per tutti. Il pagamento avviene sul sito del servizio, qui non passa nessun dato.</p>`
     : '<p class="empty">I contributi aprono presto. Intanto la spinta migliore è seguirmi e mandare un reel a un amico.</p>'}
-    ${instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`)}`);
+    ${followRow()}`);
   const climb = view.querySelector('.climb');
   view.querySelectorAll('[data-push]').forEach((a) => {
     const go = () => { climb.dataset.level = a.dataset.push; };
@@ -202,7 +202,7 @@ function foodView() {
   list = list.toSorted(sponsoredFirst);
   render(`${tabs('food')}
     ${list.length ? foodRows(list) : '<p class="empty">I posti consigliati da Marco arrivano presto.</p>'}
-    <p class="pitch">Hai un locale a Roma? ${instagramLink('', 'Scrivimi su Instagram')} per comparire qui.</p>
+    <p class="pitch">Hai un locale a Roma? <a href="${SOCIALS[0].url}" target="_blank" rel="noopener">Scrivimi su Instagram</a> per comparire qui.</p>
     ${followBanner()}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
@@ -565,7 +565,7 @@ function openReel(id) {
   const trip = p ? null : state.routes.find((r) => playing.route_ids.includes(r.id));
   const action = p ? `${icon(state.mode)}Portami qui` : `${icon(trip.mode)}Vedi il percorso`;
   $('stage').innerHTML = playerHtml(playing);
-  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}<br>${instagramLink('', 'Seguimi su Instagram')}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
+  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}${socialIcons()}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
   $('viewer-bar').querySelector('[data-take]')?.addEventListener('click', () => {
     viewer.close();
     if (trip) {
