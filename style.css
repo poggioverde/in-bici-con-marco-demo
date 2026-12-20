@@ -260,3 +260,6 @@ button.link { text-decoration: underline; text-align: left; }
 #dock a:active .icon { transform: scale(.86); }
 #dock .glider { position: absolute; top: 5px; bottom: 5px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); border-radius: 19px; background: var(--oro); transition: transform .55s var(--spring), width .55s var(--spring); }
 @media (max-width: 349px) { #dock { left: 6px; right: 6px; } #dock a { padding: 0 3px; font-size: 10px; } }
+
+/* ---------- photo of a place ---------- */
+.photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; margin-top: 14px; background: var(--vena); }

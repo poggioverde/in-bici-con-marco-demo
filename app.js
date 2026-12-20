@@ -1,6 +1,6 @@
 import {
   CATEGORIES, FOOD, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
-  haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, SOCIALS, supportOptions, targa, toast,
+  haversine, icon, maplibregl, matchesReel, photoUrl, placeArch, playerHtml, posterUrl, reelChips, SOCIALS, supportOptions, targa, toast,
 } from './shared.js';
 import { announceAt, createTracker, stepText, turnAngle } from './guide.js';
 
@@ -44,7 +44,7 @@ function buildPins() {
     const el = document.createElement('button');
     el.className = 'pin';
     el.setAttribute('aria-label', p.name);
-    el.innerHTML = `<span>${arch(p.category, reelsOf(p.id)[0])}</span>`;
+    el.innerHTML = `<span>${placeArch(p, reelsOf(p.id)[0])}</span>`;
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!nav) location.hash = `#/luogo/${p.id}`;
@@ -202,7 +202,7 @@ const sponsoredFirst = (a, b) => b.sponsored - a.sponsored;
 const sponsorTag = (p) => (p.sponsored ? '<span class="sponsor">Sponsorizzato</span>' : '');
 
 const foodRows = (list, note = distanceLabel) => `<ul class="food">${list.map((p) => `<li><a href="#/luogo/${p.id}">
-  <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span>
+  <span class="frame">${placeArch(p, reelsOf(p.id)[0])}</span>
   <span>${sponsorTag(p)}<strong>${esc(p.name)}</strong><span class="small">${esc(note(p))}</span></span></a></li>`).join('')}</ul>`;
 
 /** Up to three places to eat within reach of the given points. */
@@ -265,7 +265,7 @@ function homeView() {
       ${used.map(([key, label]) => `<button data-category="${key}" aria-pressed="${state.category === key}">${label}</button>`).join('')}
     </div>
     ${list.length ? `<ul class="grid">${list.map((p) => `<li><a class="card" href="#/luogo/${p.id}">
-        <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>${esc(distanceLabel(p))}</small></a></li>`).join('')}</ul>`
+        <span class="frame">${placeArch(p, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>${esc(distanceLabel(p))}</small></a></li>`).join('')}</ul>`
     : `<p class="empty">${sights.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
@@ -280,7 +280,7 @@ function routesView() {
   render(`${heading('Percorsi', MODES[state.mode].toLowerCase())}
     ${inMode.length ? `<div class="chips" role="group" aria-label="Filtra per reel">${reelChips(inMode, routeHasReel, state.hasReel)}</div>` : ''}
     ${list.length ? `<ul class="routes">${list.map((r) => `<li><a href="#/percorso/${r.id}">
-      <span class="arcade">${r.stops.slice(0, 3).map((id, i) => arch(place(id).category, (i === 0 && reelsOfRoute(r.id)[0]) || reelsOf(id)[0], { badge: false })).join('')}</span>
+      <span class="arcade">${r.stops.slice(0, 3).map((id, i) => (i === 0 && reelsOfRoute(r.id)[0] ? arch(place(id).category, reelsOfRoute(r.id)[0], { badge: false }) : placeArch(place(id), reelsOf(id)[0], { badge: false }))).join('')}</span>
       <span><h3>${esc(r.name)}</h3><span class="small">${routeFacts(r).join(', ')}${reelsOfRoute(r.id).length ? ', con reel' : ''}</span></span></a></li>`).join('')}</ul>`
     : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}`);
   drawLine(map, null);
@@ -300,6 +300,7 @@ function placeView(p) {
   render(`${isFood ? backLink('#/mangiare', 'Dove mangiare') : backLink()}
     ${targa(p.name, p.zone)}
     ${sponsorTag(p)}
+    ${p.photo ? `<img class="photo" src="${photoUrl(p)}" alt="${esc(p.name)}">` : ''}
     <div class="actions">
       <button class="btn primary" data-go>${icon(state.mode)}Portami qui</button>
       <button class="btn" data-share aria-label="Condividi">${icon('share')}</button>
@@ -322,7 +323,7 @@ function dropView(point) {
     ${targa('Il tuo punto', `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`)}
     <div class="actions"><button class="btn primary" data-go>${icon(state.mode)}Portami qui</button></div>
     <p class="small" style="margin:18px 0 10px">Nei dintorni</p>
-    <ul class="grid">${near.map(({ p, d }) => `<li><a class="card" href="#/luogo/${p.id}"><span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>a ${formatDistance(d)}</small></a></li>`).join('')}</ul>
+    <ul class="grid">${near.map(({ p, d }) => `<li><a class="card" href="#/luogo/${p.id}"><span class="frame">${placeArch(p, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>a ${formatDistance(d)}</small></a></li>`).join('')}</ul>
     ${foodNearby([point], 1000)}`);
   drawLine(map, null);
   showPins();
@@ -342,7 +343,7 @@ function routeView(r) {
     <div class="actions"><button class="btn primary" data-go>${icon(r.mode)}Inizia il percorso</button><button class="btn" data-share aria-label="Condividi">${icon('share')}</button></div>
     <p class="body">${esc(r.description)}</p>
     ${reelsOfRoute(r.id).length ? `<div class="reels">${reelsOfRoute(r.id).map((x) => reelButton(x, stops[0].category)).join('')}</div>` : ''}
-    <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${arch(p.category, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>
+    <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${placeArch(p, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>
     ${foodNearby(stops, 600)}`);
   const line = r.geometry ?? stops.map((p) => [p.lng, p.lat]);
   drawLine(map, line, COLORS[r.mode]);
@@ -532,7 +533,7 @@ function arrive(target) {
   // Muted loop inside the arch as a teaser; the tap opens it with sound.
   const teaser = reel?.kind === 'file' && !reduceMotion
     ? `<span class="arch"><video src="media/${encodeURIComponent(reel.src)}" ${reel.poster ? `poster="${posterUrl(reel)}"` : ''} muted autoplay loop playsinline></video></span><span class="badge">${icon('play')}</span>`
-    : arch(target.category, reel);
+    : placeArch(target, reel);
   navBar(`<div class="arrival">
       ${reel ? `<button class="reel-btn" data-reel="${reel.id}" aria-label="Guarda il reel: ${esc(reel.title)}">${teaser}</button>` : `<div>${target.id ? teaser : icon('pin')}</div>`}
       <div>

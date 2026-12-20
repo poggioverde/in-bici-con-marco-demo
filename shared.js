@@ -72,8 +72,9 @@ const SCENES = {
 
 export const posterUrl = (reel) => (reel?.poster ? `media/${encodeURIComponent(reel.poster)}` : null);
 
-export function arch(category, reel, { badge = !!reel } = {}) {
-  const poster = posterUrl(reel);
+export const photoUrl = (place) => (place?.photo ? `media/${encodeURIComponent(place.photo)}` : null);
+export function arch(category, reel, { badge = !!reel, photo = null } = {}) {
+  const poster = photo ?? posterUrl(reel);
   const art = poster
     ? `<img src="${poster}" alt="" loading="lazy">`
     : `<svg viewBox="0 0 90 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENES[category] ?? SCENES.monumento}</svg>`;
@@ -100,6 +101,9 @@ export function supportOptions(link) {
     { label: 'Scegli tu con PayPal', note: `paypal.me/${paypal[1]}`, url: url(), paypal: true },
   ];
 }
+
+/** A place's own photo comes first, then its reel's cover, then the illustration. */
+export const placeArch = (place, reel, options) => arch(place.category, reel, { ...options, photo: photoUrl(place) });
 
 export const targa = (name, zone, tag = 'h2') =>
   `<div class="targa"><${tag}>${esc(name)}</${tag}>${zone ? `<p>${esc(zone)}</p>` : ''}</div>`;
