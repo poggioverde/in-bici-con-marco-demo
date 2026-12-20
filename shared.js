@@ -1,0 +1,178 @@
+import * as maplibregl from './vendor/maplibre/maplibre-gl.mjs';
+
+export { api } from './api.js';
+export { maplibregl };
+export const ROME = [12.4835, 41.8955];
+export const MODES = { bike: 'In bici', foot: 'A piedi' };
+export const CATEGORIES = {
+  monumento: 'Monumenti', piazza: 'Piazze', fontana: 'Fontane',
+  panorama: 'Panorami', natura: 'Natura', segreto: 'Segreti',
+};
+
+/* ---------- html helpers ---------- */
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+const ICONS = {
+  foot: '<circle cx="13" cy="4" r="1.8"/><path d="m7 21 3-6 .8-5.5L8 11.5V15M10.8 9.5l3.2-1 1.5 3 2.5 1M11 14.5l3 2.5 1 4"/>',
+  bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="m5.5 16.5 4-7h6l3 7M9.5 9.5l3.5 7 3-7M14.5 6h2l1 3.5M8 9.5h3"/>',
+  play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke-linejoin="round"/>',
+  back: '<path d="m14.5 5-7 7 7 7"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  locate: '<circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  arrow: '<path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/>',
+  flag: '<path d="M6 21V4h12l-2.5 4L18 12H6"/>',
+  sound: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  mute: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 10l4 4M20 10l-4 4"/>',
+  share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v7h14v-7"/>',
+  trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+  pin: '<path d="M6 21V10a6 6 0 0 1 12 0v11z"/><circle cx="12" cy="11" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+export const icon = (name, style = '') =>
+  `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" ${style && `style="${style}"`}>${ICONS[name]}</svg>`;
+
+/* ---------- the arch: every reel, pin and cover sits in one ---------- */
+
+const pine = (x, y, s, c) => `<path d="M${x} 140V${y}" stroke="#5b3a29" stroke-width="${3 * s}"/><ellipse cx="${x}" cy="${y}" rx="${17 * s}" ry="${8 * s}" fill="${c}"/><ellipse cx="${x - 6 * s}" cy="${y - 5 * s}" rx="${11 * s}" ry="${6 * s}" fill="${c}"/>`;
+const arches = (y, n, w, h) => Array.from({ length: n }, (_, i) => {
+  const x = 8 + i * (74 / n) + (74 / n - w) / 2;
+  return `<path d="M${x} ${y}v-${h - w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0v${h - w / 2}z"/>`;
+}).join('');
+const dome = (x, y, s, c) => `<g fill="${c}" transform="translate(${x} ${y}) scale(${s})"><path d="M-20 0a20 24 0 0 1 40 0z"/><rect x="-3" y="-32" width="6" height="10"/><rect x="-.8" y="-39" width="1.6" height="8"/><rect x="-23" y="0" width="46" height="4"/><rect x="-19" y="4" width="38" height="70"/></g>`;
+
+const SCENES = {
+  monumento: `<rect width="90" height="140" fill="#f2b632"/><circle cx="62" cy="38" r="12" fill="#fbe3a2"/><path d="M8 140V62l30-6v10l44 10v64z" fill="#b5522f"/><g fill="#5f1c25">${arches(96, 5, 9, 15)}${arches(118, 5, 9, 15)}${arches(140, 5, 9, 15)}</g><path d="M8 100h74M8 78h74M8 122h74" stroke="#d9774e" stroke-width="2"/>`,
+  piazza: `<rect width="90" height="140" fill="#a9d3de"/><path d="M0 88h24V74h16v66H0zM52 140V80h14v-8h24v68z" fill="#d98a5b"/><path d="M41 112 43 40l3-7 3 7 2 72z" fill="#f6efe2"/><rect x="36" y="112" width="20" height="10" fill="#e4d8c2"/><path d="M0 122h90v18H0z" fill="#8c1d34"/><path d="M6 96h5v9H6zM15 96h5v9h-5zM70 90h5v9h-5zM80 90h5v9h-5z" fill="#6d3a24"/>`,
+  fontana: `<rect width="90" height="140" fill="#14606e"/><path d="M45 48c-18-14-26 8-25 48M45 48c18-14 26 8 25 48M45 48V96" fill="none" stroke="#c8eef0" stroke-width="3.5" stroke-linecap="round"/><path d="M45 48c-9-8-13 8-13 46M45 48c9-8 13 8 13 46" fill="none" stroke="#7fc9cf" stroke-width="2.5"/><path d="M8 96h74c-2 14-14 20-26 20v24H34v-24C22 116 10 110 8 96z" fill="#f3eee4"/><path d="M8 96h74" stroke="#cfc6b4" stroke-width="4"/>`,
+  panorama: `<rect width="90" height="140" fill="#e8633f"/><circle cx="45" cy="70" r="25" fill="#f9c54e"/>${dome(58, 92, .95, '#6b1830')}${dome(20, 108, .55, '#8c1d34')}<path d="M0 124h90v16H0z" fill="#3f0f20"/>`,
+  natura: `<rect width="90" height="140" fill="#cfe6c4"/><path d="M0 108q30-16 90-4v36H0z" fill="#6da35d"/><g fill="#c97f55"><path d="M0 92h90v6H0z"/><path d="M4 98h8v20H4zM30 98h8v18h-8zM56 98h8v16h-8zM82 98h8v16h-8z"/></g>${pine(24, 62, 1.1, '#1d6b4f')}${pine(66, 46, 1.35, '#14523c')}`,
+  segreto: `<rect width="90" height="140" fill="#1b3a34"/><path d="M14 140V60M76 140V60M45 0v30" stroke="#2c564d" stroke-width="3"/><clipPath id="k"><path d="M45 48a17 17 0 0 1 9 31l6 39H30l6-39a17 17 0 0 1 9-31z"/></clipPath><g clip-path="url(#k)"><rect width="90" height="140" fill="#f7d98a"/>${dome(45, 92, .42, '#8c1d34')}<path d="M28 108q17-10 34 0v12H28z" fill="#4d8a53"/></g>`,
+};
+
+export const posterUrl = (reel) => (reel?.poster ? `media/${encodeURIComponent(reel.poster)}` : null);
+
+export function arch(category, reel, { badge = !!reel } = {}) {
+  const poster = posterUrl(reel);
+  const art = poster
+    ? `<img src="${poster}" alt="" loading="lazy">`
+    : `<svg viewBox="0 0 90 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${SCENES[category] ?? SCENES.monumento}</svg>`;
+  return `<span class="arch">${art}</span>${badge ? `<span class="badge">${icon('play')}</span>` : ''}`;
+}
+
+/** "With / without reel" chips. `current` is 'yes', 'no' or null; pressing the active one clears it. */
+export function reelChips(items, hasReel, current) {
+  const yes = items.filter(hasReel).length;
+  const chip = (key, label, n) => `<button data-has-reel="${key}" aria-pressed="${current === key}">${label} <span class="count">${n}</span></button>`;
+  return chip('yes', `${icon('play')}Con reel`, yes) + chip('no', 'Senza reel', items.length - yes);
+}
+export const matchesReel = (current, has) => !current || (current === 'yes') === has;
+
+export const targa = (name, zone, tag = 'h2') =>
+  `<div class="targa"><${tag}>${esc(name)}</${tag}>${zone ? `<p>${esc(zone)}</p>` : ''}</div>`;
+
+/* ---------- geo ---------- */
+
+const R = 6371000;
+const rad = Math.PI / 180;
+export function haversine(a, b) {
+  const s = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2
+    + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+export const formatDistance = (m) => (m < 950
+  ? `${Math.max(10, Math.round(m / 10) * 10)} m`
+  : `${(m / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} km`);
+export function formatDuration(s) {
+  const min = Math.max(1, Math.round(s / 60));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+}
+
+/* ---------- map ---------- */
+
+const PAINT = {
+  background: ['background-color', '#eceff0'],
+  park: ['fill-color', '#c3dfb4'],
+  landcover_wood: ['fill-color', '#b2d3a2'],
+  water: ['fill-color', '#93c9d8'],
+  waterway: ['line-color', '#93c9d8'],
+  building: ['fill-color', '#dde0e0'],
+  landuse_residential: ['fill-color', '#e6e9ea'],
+  highway_path: ['line-color', '#b9a98f'],
+  highway_minor: ['line-color', '#ffffff'],
+};
+
+export async function createMap(container, options = {}) {
+  const res = await fetch('https://tiles.openfreemap.org/styles/positron');
+  if (!res.ok) throw new Error('map style');
+  const style = await res.json();
+  style.layers = style.layers.filter((l) => l.id !== 'water_name_point_label'); // every small fountain, in English
+  for (const layer of style.layers) {
+    const p = PAINT[layer.id];
+    if (p) layer.paint = { ...layer.paint, [p[0]]: p[1] };
+    if (layer.id === 'landcover_wood') layer.paint['fill-opacity'] = 0.7;
+    if (layer['source-layer'] === 'place') layer.layout = { ...layer.layout, 'text-field': ['coalesce', ['get', 'name:it'], ['get', 'name']] };
+    if (layer.type === 'symbol' && layer['source-layer'] === 'transportation_name' && !layer.id.includes('shield')) {
+      layer.paint = { ...layer.paint, 'text-color': '#4a5160' };
+    }
+  }
+  const map = new maplibregl.Map({
+    container, style, center: ROME, zoom: 12.6, maxZoom: 19, minZoom: 9,
+    attributionControl: false, ...options,
+  });
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Percorsi: OSRM / FOSSGIS' }));
+  await new Promise((resolve) => map.once('style.load', resolve));
+  if (innerWidth < 800) {
+    map.once('idle', () => map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
+  }
+  const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+  const empty = { type: 'FeatureCollection', features: [] };
+  map.addSource('route', { type: 'geojson', data: empty });
+  const layout = { 'line-cap': 'round', 'line-join': 'round' };
+  map.addLayer({ id: 'route-case', type: 'line', source: 'route', layout, paint: { 'line-color': '#fff', 'line-width': 10 } }, firstLabel);
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout, paint: { 'line-color': '#8c1d34', 'line-width': 5.5 } }, firstLabel);
+  return map;
+}
+
+export function drawLine(map, coordinates, color = '#8c1d34') {
+  map.getSource('route').setData({
+    type: 'FeatureCollection',
+    features: coordinates?.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }] : [],
+  });
+  map.setPaintProperty('route-line', 'line-color', color);
+}
+
+export function boundsOf(coordinates) {
+  const b = new maplibregl.LngLatBounds();
+  coordinates.forEach((c) => b.extend(c));
+  return b;
+}
+
+/* ---------- messages ---------- */
+
+let toastTimer;
+export function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 4500);
+}
+
+/* ---------- reel player ---------- */
+
+const EMBEDS = {
+  youtube: (id) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
+  instagram: (id) => `https://www.instagram.com/reel/${id}/embed/`,
+  tiktok: (id) => `https://www.tiktok.com/player/v1/${id}?autoplay=1&rel=0`,
+};
+export function playerHtml(reel) {
+  if (reel.kind === 'file') {
+    const poster = posterUrl(reel);
+    return `<video src="media/${encodeURIComponent(reel.src)}" ${poster ? `poster="${poster}"` : ''} controls autoplay loop playsinline></video>`;
+  }
+  return `<iframe src="${EMBEDS[reel.kind](encodeURIComponent(reel.src))}" title="${esc(reel.title)}" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>`;
+}

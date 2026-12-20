@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>In bici con Marco · Roma in bici e a piedi</title>
+  <meta name="description" content="Scegli un punto di Roma, fatti guidare fin lì a piedi o in bici e guarda il reel sul posto.">
+  <meta name="theme-color" content="#17603f">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body data-mode="bike">
+  <div id="map" aria-label="Mappa di Roma"></div>
+
+  <aside id="panel" aria-label="Luoghi e percorsi">
+    <header class="masthead">
+      <button class="grip" id="grip" aria-label="Espandi il pannello" aria-expanded="false"></button>
+      <a class="brand" href="#/"><img src="logo.svg" alt="In bici con Marco"></a>
+      <div class="modes" role="group" aria-label="Come ti muovi" id="modes"></div>
+    </header>
+    <div id="view" tabindex="-1"></div>
+  </aside>
+
+  <button id="locate" class="round" aria-label="Mostra la mia posizione"></button>
+
+  <section id="nav" hidden aria-label="Navigazione">
+    <div class="nav-top">
+      <span id="nav-icon"></span>
+      <div aria-live="polite"><strong id="nav-distance"></strong><p id="nav-text"></p></div>
+      <button class="round ghost" id="nav-voice"></button>
+    </div>
+    <button class="pill" id="nav-recenter" hidden>Ricentra</button>
+    <div class="nav-bottom" id="nav-bottom"></div>
+  </section>
+
+  <dialog id="viewer" aria-label="Reel">
+    <div class="stage" id="stage"></div>
+    <div class="viewer-bar" id="viewer-bar"></div>
+    <div class="viewer-tools">
+      <button class="round ghost" id="viewer-close" aria-label="Chiudi"></button>
+      <button class="round ghost" id="viewer-prev" aria-label="Reel precedente"></button>
+      <button class="round ghost" id="viewer-next" aria-label="Reel successivo"></button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <noscript>In bici con Marco ha bisogno di JavaScript per mostrare la mappa.</noscript>
+</body>
+</html>
