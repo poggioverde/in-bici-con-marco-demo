@@ -245,8 +245,7 @@ function foodView() {
   list = list.toSorted(sponsoredFirst);
   render(`${heading('Dove mangiare', list.length ? `${list.length} locali` : '')}
     ${list.length ? foodRows(list) : '<p class="empty">I posti consigliati da Marco arrivano presto.</p>'}
-    <p class="pitch">Hai un locale a Roma? <a href="${SOCIALS[0].url}" target="_blank" rel="noopener">Scrivimi su Instagram</a> per comparire qui.</p>
-    ${followRow()}`);
+    <p class="pitch">Hai un locale a Roma? <a href="${SOCIALS[0].url}" target="_blank" rel="noopener">Scrivimi su Instagram</a> per comparire qui.</p>`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
   if (list.length) fit(list.map((p) => [p.lng, p.lat]));
@@ -267,8 +266,7 @@ function homeView() {
     </div>
     ${list.length ? `<ul class="grid">${list.map((p) => `<li><a class="card" href="#/luogo/${p.id}">
         <span class="frame">${arch(p.category, reelsOf(p.id)[0])}</span><strong>${esc(p.name)}</strong><small>${esc(distanceLabel(p))}</small></a></li>`).join('')}</ul>`
-    : `<p class="empty">${sights.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}
-    ${followRow()}`);
+    : `<p class="empty">${sights.length ? 'Nessun luogo con questi filtri.' : 'Ancora nessun luogo pubblicato.'}</p>`}`);
   drawLine(map, null);
   showPins(list.map((p) => p.id));
 }
@@ -284,8 +282,7 @@ function routesView() {
     ${list.length ? `<ul class="routes">${list.map((r) => `<li><a href="#/percorso/${r.id}">
       <span class="arcade">${r.stops.slice(0, 3).map((id, i) => arch(place(id).category, (i === 0 && reelsOfRoute(r.id)[0]) || reelsOf(id)[0], { badge: false })).join('')}</span>
       <span><h3>${esc(r.name)}</h3><span class="small">${routeFacts(r).join(', ')}${reelsOfRoute(r.id).length ? ', con reel' : ''}</span></span></a></li>`).join('')}</ul>`
-    : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}
-    ${followRow()}`);
+    : `<p class="empty">${inMode.length ? 'Nessun percorso con questo filtro.' : `Nessun percorso ${MODES[state.mode].toLowerCase()} per ora. Prova a cambiare mezzo in alto.`}</p>`}`);
   drawLine(map, null);
   const ids = [...new Set(list.flatMap((r) => r.stops))];
   showPins(ids.length ? ids : null);
@@ -312,8 +309,7 @@ function placeView(p) {
     ${reels.length || isFood ? '' : '<p class="empty">Il reel di questo posto non c’è ancora.</p>'}
     ${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener${p.sponsored ? ' sponsored' : ''}">${isFood ? 'Sito e prenotazioni' : 'Sito ufficiale'}</a>` : ''}
     <a class="link" href="${googleMaps(p)}" target="_blank" rel="noopener">Apri in Google Maps</a>
-    ${isFood ? '' : foodNearby([p], 1000, p.id)}
-    ${followRow()}`);
+    ${isFood ? '' : foodNearby([p], 1000, p.id)}`);
   drawLine(map, null);
   showPins(null, p.id);
   flyTo(p);
@@ -347,8 +343,7 @@ function routeView(r) {
     <p class="body">${esc(r.description)}</p>
     ${reelsOfRoute(r.id).length ? `<div class="reels">${reelsOfRoute(r.id).map((x) => reelButton(x, stops[0].category)).join('')}</div>` : ''}
     <ol class="stops">${stops.map((p) => `<li><a href="#/luogo/${p.id}">${arch(p.category, reelsOf(p.id)[0], { badge: false })}<span><strong>${esc(p.name)}</strong><span class="small">${reelsOf(p.id).length ? 'Con reel' : esc(p.zone)}</span></span></a></li>`).join('')}</ol>
-    ${foodNearby(stops, 600)}
-    ${followRow()}`);
+    ${foodNearby(stops, 600)}`);
   const line = r.geometry ?? stops.map((p) => [p.lng, p.lat]);
   drawLine(map, line, COLORS[r.mode]);
   showPins(r.stops, null, true);
@@ -608,7 +603,7 @@ function openReel(id) {
   const trip = p ? null : state.routes.find((r) => playing.route_ids.includes(r.id));
   const action = p ? `${icon(state.mode)}Portami qui` : `${icon(trip.mode)}Vedi il percorso`;
   $('stage').innerHTML = playerHtml(playing);
-  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}${socialIcons()}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
+  $('viewer-bar').innerHTML = `<p><strong>${esc(playing.title)}</strong>${esc((p ?? trip).name)}</p>${nav ? '' : `<button class="btn gold" data-take>${action}</button>`}`;
   $('viewer-bar').querySelector('[data-take]')?.addEventListener('click', () => {
     viewer.close();
     if (trip) {

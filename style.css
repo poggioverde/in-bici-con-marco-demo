@@ -223,9 +223,6 @@ dialog { border: 0; padding: 0; }
 .socials .facebook { background: #1877f2; }
 .socials .tiktok { background: #000; }
 .socials .youtube { background: #f00; }
-.viewer-bar .socials { gap: 4px; margin-top: 6px; }
-.viewer-bar .socials a { width: 32px; height: 32px; border-radius: 8px; }
-.viewer-bar .socials .icon { width: 18px; height: 18px; }
 /* ---------- "Dammi una spinta" ---------- */
 .climb { background: #a9d3de; border-radius: 10px; overflow: hidden; }
 .climb svg { display: block; width: 100%; }
