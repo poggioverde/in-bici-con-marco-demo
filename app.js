@@ -1,6 +1,6 @@
 import {
   CATEGORIES, FOOD, INSTAGRAM, MODES, ROME, api, arch, boundsOf, createMap, drawLine, esc, formatDistance, formatDuration,
-  haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, targa, toast,
+  haversine, icon, maplibregl, matchesReel, playerHtml, posterUrl, reelChips, supportOptions, targa, toast,
 } from './shared.js';
 import { announceAt, createTracker, stepText, turnAngle } from './guide.js';
 
@@ -12,7 +12,7 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isPhone = () => innerWidth < 800;
 
 const state = {
-  places: [], routes: [], reels: [],
+  places: [], routes: [], reels: [], supportLink: '',
   mode: localStorage.getItem('mode') === 'foot' ? 'foot' : 'bike',
   category: null,
   hasReel: null, // 'yes' | 'no' | null
@@ -142,7 +142,8 @@ const distanceLabel = (p) => (state.me && nearRome(state.me) ? `a ${formatDistan
 const backLink = (href = '#/', label = 'Indietro') => `<a class="back" href="${href}">${icon('back')}${label}</a>`;
 
 const instagramLink = (className, body) => `<a class="${className}" href="${INSTAGRAM.url}" target="_blank" rel="noopener">${body}</a>`;
-const followBanner = () => instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`);
+const followBanner = () => instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`)
+  + `<a class="follow support" href="#/spinta">${icon('push')}<span><strong>Dammi una spinta</strong>Aiutami a girare il prossimo reel</span></a>`;
 
 function tabs(current) {
   const items = [['places', '#/', 'Luoghi'], ['routes', '#/percorsi', 'Percorsi'], ['food', '#/mangiare', 'Dove mangiare']];
@@ -166,6 +167,33 @@ function foodNearby(points, radius, exclude) {
   const list = foodPlaces().filter((p) => p.id !== exclude && distance(p) <= radius)
     .sort((a, b) => sponsoredFirst(a, b) || distance(a) - distance(b)).slice(0, 3);
   return list.length ? `<h3 class="section">Dove mangiare qui vicino</h3>${foodRows(list, (p) => `a ${formatDistance(distance(p))}`)}` : '';
+}
+
+/* support page: the bigger the push, the higher the bike climbs */
+
+function supportView() {
+  const options = state.supportLink ? supportOptions(state.supportLink) : [];
+  render(`${backLink()}
+    <div class="climb" aria-hidden="true"><svg viewBox="0 0 360 170">
+      <circle cx="300" cy="46" r="26" fill="#f5bd3d"/>
+      <path d="M0 150 360 62V170H0z" fill="#17603f"/><path d="M0 150 360 62" stroke="#f5bd3d" stroke-width="5"/>
+      <g class="bike"><g transform="translate(34 119) rotate(-13.7)" fill="none" stroke="#1c202b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+        <circle r="17"/><circle cx="51" r="17"/><path d="m0 0 16-21h24L23 1ZM23 1 14-28M8-29h11M51 0 38-29h8c7 0 6 9-1 8"/></g></g>
+    </svg></div>
+    <h2 class="support-title">Dammi una spinta</h2>
+    <p class="body">Pedalo, filmo e monto tutto da solo. Se un reel o un percorso ti è piaciuto, una spinta mi aiuta a fare il prossimo.</p>
+    ${options.length ? `<div class="pushes">${options.map((o, i) => `<a href="${esc(o.url)}" target="_blank" rel="noopener" data-push="${options.length > 1 ? i + 1 : 4}"><strong>${o.label}</strong><span>${esc(o.note)}</span></a>`).join('')}</div>
+      <p class="small">Contributo libero: l’app resta gratuita per tutti. Il pagamento avviene sul sito del servizio, qui non passa nessun dato.</p>`
+    : '<p class="empty">I contributi aprono presto. Intanto la spinta migliore è seguirmi e mandare un reel a un amico.</p>'}
+    ${instagramLink('follow', `${icon('instagram')}<span><strong>Seguimi su Instagram</strong>@${INSTAGRAM.handle}</span>`)}`);
+  const climb = view.querySelector('.climb');
+  view.querySelectorAll('[data-push]').forEach((a) => {
+    const go = () => { climb.dataset.level = a.dataset.push; };
+    a.addEventListener('pointerenter', go);
+    a.addEventListener('focus', go);
+  });
+  drawLine(map, null);
+  showPins();
 }
 
 function foodView() {
@@ -474,6 +502,7 @@ function arrive(target) {
         ${reel ? `<button class="btn gold" data-reel="${reel.id}">${icon('play')}Guarda il reel</button>` : ''}
         ${next ? `<button class="btn primary" data-next>Prossima: ${esc(next.name)}</button>` : ''}
         <button class="btn" data-end>${next ? 'Termina' : 'Fine'}</button>
+        ${next || nav.simulated ? '' : '<button class="link" data-support>Ti è piaciuto? Dammi una spinta</button>'}
       </div></div>`);
   map.easeTo({ center: [target.lng, target.lat], zoom: 16.5, pitch: 0, bearing: 0, offset: isPhone() ? [0, -innerHeight * 0.1] : [200, 0], animate: !reduceMotion });
 }
@@ -568,6 +597,7 @@ function route() {
   else if (name === 'percorso' && found) routeView(found);
   else if (name === 'percorsi') routesView();
   else if (name === 'mangiare') foodView();
+  else if (name === 'spinta') supportView();
   else if (name === 'punto' && state.drop) dropView(state.drop);
   else homeView();
 }
@@ -648,6 +678,10 @@ function bindEvents() {
     const next = e.target.closest('[data-next]');
     if (reel) openReel(reel.dataset.reel);
     else if (next) nextStop(next);
+    else if (e.target.closest('[data-support]')) {
+      endNav();
+      location.hash = '#/spinta';
+    }
     else if (e.target.closest('[data-end]')) endNav();
   });
   const voiceButton = () => {

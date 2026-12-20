@@ -32,6 +32,7 @@ const ICONS = {
   share: '<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v7h14v-7"/>',
   trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   pin: '<path d="M6 21V10a6 6 0 0 1 12 0v11z"/><circle cx="12" cy="11" r="2"/>',
+  push: '<path d="M3 20 21 8M9 10l4-4M13 6H8.5M13 6v4.5"/>',
   instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.7" cy="7.3" r=".6" fill="currentColor"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
 };
@@ -74,6 +75,19 @@ export function reelChips(items, hasReel, current) {
   return chip('yes', `${icon('play')}Con reel`, yes) + chip('no', 'Senza reel', items.length - yes);
 }
 export const matchesReel = (current, has) => !current || (current === 'yes') === has;
+
+/** Payment choices for a support link. PayPal.Me takes the amount in the address; other services ask for it. */
+export function supportOptions(link) {
+  const paypal = /^https:\/\/(?:www\.)?paypal\.(?:me|com\/paypalme)\/([\w.-]+)\/?$/i.exec(link);
+  if (!paypal) return [{ label: 'Dammi una spinta', note: new URL(link).hostname.replace(/^www\./, ''), url: link }];
+  const url = (amount) => `https://www.paypal.com/paypalme/${paypal[1]}${amount ? `/${amount}EUR` : ''}`;
+  return [
+    { label: '2 €', note: 'Un caffè al bar', url: url(2) },
+    { label: '5 €', note: 'Una camera d’aria', url: url(5) },
+    { label: '10 €', note: 'Una carbonara', url: url(10) },
+    { label: 'Scegli tu', note: 'Quanto vuoi', url: url() },
+  ];
+}
 
 export const targa = (name, zone, tag = 'h2') =>
   `<div class="targa"><${tag}>${esc(name)}</${tag}>${zone ? `<p>${esc(zone)}</p>` : ''}</div>`;

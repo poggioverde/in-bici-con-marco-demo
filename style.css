@@ -221,3 +221,21 @@ dialog { border: 0; padding: 0; }
 .follow:hover { filter: brightness(1.1); }
 .viewer-bar a { color: var(--oro); font-size: 14px; text-underline-offset: 3px; }
 @media (max-width: 399px) { .tabs { gap: 18px; } .tabs a { font-size: 16px; white-space: nowrap; } }
+
+/* ---------- "Dammi una spinta" ---------- */
+.follow.support { background: var(--oro); color: var(--ink); margin-top: 10px; }
+.follow.support .icon { color: var(--accent); stroke-width: 2.4; }
+.climb { background: #a9d3de; border-radius: 10px; overflow: hidden; }
+.climb svg { display: block; width: 100%; }
+.climb .bike { transition: transform .9s var(--ease); }
+.climb[data-level='1'] .bike { transform: translate(52px, -12.7px); }
+.climb[data-level='2'] .bike { transform: translate(112px, -27.4px); }
+.climb[data-level='3'] .bike { transform: translate(176px, -43px); }
+.climb[data-level='4'] .bike { transform: translate(234px, -57.2px); }
+.support-title { font-size: 28px; letter-spacing: -.02em; line-height: 1.1; margin-top: 18px; }
+.support-title + .body { margin-top: 8px; }
+.pushes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pushes a { background: var(--accent); color: #fff; border-radius: 10px; padding: 13px 15px; text-decoration: none; font-size: 14px; }
+.pushes a:hover { filter: brightness(1.12); }
+.pushes strong { display: block; font-size: 22px; line-height: 1.2; color: var(--oro); }
+button.link { text-decoration: underline; text-align: left; }
